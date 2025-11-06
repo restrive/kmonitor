@@ -49,4 +49,34 @@ class KmonitorConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             placeholders["candidates"] = ", ".join(nm for _, nm in discovered[:5])
         return self.async_show_form(step_id="user", data_schema=schema, description_placeholders=placeholders)
 
+    async def async_step_bluetooth(self, discovery_info: bluetooth.BluetoothServiceInfoBleak):
+        address = discovery_info.address
+        name = discovery_info.name or address
+        # Abort if this address is already configured
+        for entry in self._async_current_entries():
+            if entry.data.get(CONF_ADDRESS) == address:
+                return self.async_abort(reason="already_configured")
+        await self.async_set_unique_id(address)
+        self._abort_if_unique_id_configured()
+        self.context.update({"title_placeholders": {"name": name}})
+        return await self.async_step_confirm({"address": address, "name": name})
+
+    async def async_step_confirm(self, discovery: dict[str, Any]):
+        address = discovery.get("address")
+        name = discovery.get("name") or address
+        return self.async_show_form(
+            step_id="confirm",
+            description_placeholders={"name": name, "address": address},
+            data_schema=vol.Schema({}),
+        )
+
+    async def async_step_confirm_submit(self, user_input: dict[str, Any] | None = None):
+        # Fallback endpoint if HA routes confirm submission differently; create the entry
+        ctx = self.context.get("title_placeholders", {})
+        address = ctx.get("address") or ctx.get("name") or "unknown"
+        name = ctx.get("name") or address
+        await self.async_set_unique_id(address)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(title=name, data={CONF_ADDRESS: address, CONF_NAME: name})
+
 

@@ -38,6 +38,45 @@ class DebugStore:
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    hass.data.setdefault(DOMAIN, {})
+    # Global discovery notifier (pre-setup) to alert when a candidate is seen
+    notified: set[str] = set()
+    hass.data[DOMAIN]["_notified"] = notified
+
+    @callback
+    def _discovery_callback(service_info: BluetoothServiceInfoBleak, change: BluetoothChange) -> None:
+        name = (service_info.name or "").upper()
+        matched = any(frag in name for frag in BK_CANDIDATE_NAMES)
+        if not matched:
+            return
+        address = service_info.address
+        # Skip if already configured
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            if entry.data.get(CONF_ADDRESS) == address:
+                return
+        if address in notified:
+            return
+        notified.add(address)
+        # Raise a persistent notification advising setup
+        message = (
+            f"Kmonitor discovered device {service_info.name or address} (RSSI {service_info.rssi}).\n\n"
+            "Go to Settings → Devices & Services → Add Integration → Kmonitor to set it up."
+        )
+        hass.async_create_task(
+            hass.services.async_call(
+                "persistent_notification",
+                "create",
+                {"title": "Kmonitor device discovered", "message": message},
+            )
+        )
+
+    unsub = bluetooth.async_register_callback(
+        hass,
+        _discovery_callback,
+        bluetooth.BluetoothCallbackMatcher(connectable=False),
+        BluetoothScanningMode.ACTIVE,
+    )
+    hass.data[DOMAIN]["_unsub_discovery"] = unsub
     return True
 
 
