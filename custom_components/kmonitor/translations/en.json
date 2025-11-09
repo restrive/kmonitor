@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kmonitor Setup",
+        "description": "Select a BK monitor from discovery or enter its MAC address. Candidates: {candidates}",
+        "data": {
+          "address": "Device MAC address",
+          "name": "Name (optional)"
+        }
+      },
+      "confirm": {
+        "title": "Confirm device",
+        "description": "Add {name} ({address})?"
+      }
+    },
+    "abort": {
+      "already_configured": "Device is already configured"
+    },
+    "error": {
+      "unknown": "Unexpected error occurred"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Kmonitor Options",
+        "data": {
+          "verbose_debug": "Verbose debug",
+          "capture_payloads": "Capture payload hex",
+          "max_events": "Debug buffer size"
+        }
+      }
+    }
+  }
+}
+
+

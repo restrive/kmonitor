@@ -58,25 +58,25 @@ class KmonitorConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 return self.async_abort(reason="already_configured")
         await self.async_set_unique_id(address)
         self._abort_if_unique_id_configured()
-        self.context.update({"title_placeholders": {"name": name}})
-        return await self.async_step_confirm({"address": address, "name": name})
+        self.context.update({"title_placeholders": {"name": name, "address": address}})
+        # Store pending discovery details for confirm step
+        self._pending_discovery = {"address": address, "name": name}
+        return await self.async_step_confirm()
 
-    async def async_step_confirm(self, discovery: dict[str, Any]):
-        address = discovery.get("address")
-        name = discovery.get("name") or address
+    async def async_step_confirm(self, user_input: dict[str, Any] | None = None):
+        # Handle confirm submission by creating the entry
+        pending = getattr(self, "_pending_discovery", None) or {}
+        address = pending.get("address") or (self.context.get("title_placeholders", {}) or {}).get("address")
+        name = pending.get("name") or (self.context.get("title_placeholders", {}) or {}).get("name") or address
+        if user_input is not None:
+            await self.async_set_unique_id(address)
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(title=name, data={CONF_ADDRESS: address, CONF_NAME: name})
+        # First time: show confirmation form
         return self.async_show_form(
             step_id="confirm",
             description_placeholders={"name": name, "address": address},
             data_schema=vol.Schema({}),
         )
-
-    async def async_step_confirm_submit(self, user_input: dict[str, Any] | None = None):
-        # Fallback endpoint if HA routes confirm submission differently; create the entry
-        ctx = self.context.get("title_placeholders", {})
-        address = ctx.get("address") or ctx.get("name") or "unknown"
-        name = ctx.get("name") or address
-        await self.async_set_unique_id(address)
-        self._abort_if_unique_id_configured()
-        return self.async_create_entry(title=name, data={CONF_ADDRESS: address, CONF_NAME: name})
 
 
