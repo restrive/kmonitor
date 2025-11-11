@@ -1,7 +1,7 @@
 {
   "domain": "kmonitor",
   "name": "Kmonitor (Konnwei BK BLE Monitor)",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "config_flow": true,
   "documentation": "",
   "issue_tracker": "",
@@ -14,7 +14,8 @@
     {"local_name": "BK300"},
     {"local_name": "BKMonitor"},
     {"local_name": "KONNWEI"},
-    {"local_name": "BK-"}
+    {"local_name": "BK-"},
+    {"local_name": "KW_APP"}
   ]
 }
 
